@@ -444,9 +444,9 @@ $("order").onsubmit=async e=>{
   }
   $("send").disabled=true;$("send").textContent="Küldés…";
   try{
-    const r=await fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
-    const j=await r.json().catch(()=>({ok:r.ok}));
-    if(!j.ok) throw new Error(j.error||"hiba");
+    // A Google Apps Script válasza átirányításon keresztül jön, amit a böngésző nem mindig enged kiolvasni,
+    // ezért "no-cors" módban küldünk: a kérés megérkezik, a választ nem olvassuk.
+    await fetch(CONFIG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
     done();
   }catch(err){
     $("e4").textContent="A küldés nem sikerült. Ellenőrizze az internetkapcsolatot, és próbálja újra"+(CONFIG.telefon?`, vagy hívjon: ${CONFIG.telefon}`:"")+".";
