@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Repedés-ellenőrző</title>
+<meta name="claude:search" content="Ügyfeleknek szóló repedés-ellenőrző weboldal családi házakhoz. A látogató néhány kérdésre válaszol a fali, födém- vagy lábazati repedésről, közlekedési lámpás (zöld, sárga, piros) eredményt kap magyarázattal, majd helyszíni statikai szemlét kérhet egy megrendelő űrlapon. Mobilra tervezett, lépésenként haladó kérdőív.">
+<meta name="description" content="Veszélyes-e a repedés a falon? Két perc alatt tájékoztató eredményt kap, és helyszíni statikai szemlét kérhet.">
+<meta name="theme-color" content="#1d4466">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3f5f4,#121816);--paper:light-dark(#ffffff,#1b2220);--ink:light-dark(#17201d,#e5ece8);--muted:light-dark(#5a6662,#9ba8a3);--line:light-dark(#d3dad7,#33403b);
+ --brand:light-dark(#1d4466,#86b6e2);--brand-ink:light-dark(#ffffff,#0d1a26);--brand-soft:light-dark(#dde8f2,#203649);
+ --green:light-dark(#2f7d44,#5fbf77);--amber:light-dark(#b07b00,#e0b33a);--red:light-dark(#b3261e,#f07067);
+ --f-d:"Archivo","Arial Narrow",system-ui,sans-serif;--f-b:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--f-b);overflow-x:clip}
+h1,h2,h3{font-family:var(--f-d);line-height:1.08;margin:0;text-wrap:balance}
+.in{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--brand);color:var(--brand-ink)}
+.top .in{padding-block:22px 26px;display:grid;gap:8px}
+.top h1{font-size:clamp(30px,7vw,46px);font-weight:800}
+.top p{margin:0;max-width:56ch;opacity:.92}
+.who{font-size:15px;opacity:.85}
+.demo{background:var(--amber);color:#1a1300;font-size:15px}
+.demo .in{padding-block:8px}
+</style>
+<header class="top">
+  <div class="in">
+    <span class="who" id="who"></span>
+    <h1>Veszélyes a repedés a falon?</h1>
+    <p>Válaszoljon néhány kérdésre a repedésről. Két perc alatt tájékoztató eredményt kap, és ha kell, helyszíni statikai szemlét kérhet.</p>
+  </div>
+</header>
+<div class="demo" id="demoBar" hidden><div class="in">Bemutató változat: az árak és a körzet ideiglenesek, a megrendelés még nem kerül elküldésre.</div></div>
+
+<style>
+.steps{display:flex;gap:6px;padding-block:16px 4px;list-style:none;margin:0}
+.steps li{flex:1;font-size:13px;color:var(--muted);display:grid;gap:6px}
+.steps li::before{content:"";height:5px;border-radius:3px;background:var(--line)}
+.steps li.on{color:var(--ink);font-weight:600}
+.steps li.on::before,.steps li.done::before{background:var(--brand)}
+main section{padding-block:12px 40px;display:grid;gap:22px}
+main h2{font-size:clamp(24px,5vw,32px)}
+.q{display:grid;gap:10px}
+.q>b{font-size:18px}
+.q .h{font-size:15px;color:var(--muted);margin-top:-6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 14px;min-height:46px;cursor:pointer;text-align:left;font-size:16px}
+.opt[aria-pressed=true]{border-color:var(--brand);background:var(--brand-soft);font-weight:600}
+.opt.big{flex:1 1 220px}
+.nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font-weight:700;padding:13px 22px;min-height:50px;cursor:pointer;font-size:17px}
+.btn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+.btn:disabled{opacity:.5;cursor:default}
+.err{color:var(--red);font-size:15px;font-weight:600}
+.photo{border:1.5px dashed var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;background:var(--paper)}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:200px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.thumb{position:relative;width:78px;height:78px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.tip{font-size:15px;background:var(--brand-soft);border-radius:10px;padding:10px 14px}
+</style>
+<main class="in">
+  <ol class="steps" id="steps"><li>Repedés</li><li>Eredmény</li><li>Szemle</li><li>Megrendelés</li></ol>
+
+  <section id="s1" aria-labelledby="h1t">
+    <h2 id="h1t">Hol és milyen a repedés?</h2>
+    <div class="q"><b>Hol van a repedés?</b><span class="h">Több is jelölhető.</span><div class="opts" data-q="hol"></div></div>
+    <div class="q"><b>Milyen irányú?</b><span class="h">Több is jelölhető.</span><div class="opts" data-q="irany"></div></div>
+    <div class="q"><b>Milyen széles a legszélesebb pontján?</b>
+      <span class="h">Ha van kéznél, mérje meg vonalzóval vagy mérőszalaggal.</span>
+      <div class="opts" data-q="szel"></div></div>
+    <div class="q"><b>Változik a repedés?</b><div class="opts" data-q="no"></div></div>
+    <div class="q"><b>Mióta látja?</b><div class="opts" data-q="mioota"></div></div>
+    <div class="q"><b>Mikor épült a ház?</b><div class="opts" data-q="ev"></div></div>
+    <div class="q"><b>Miből épültek a falak?</b><div class="opts" data-q="anyag"></div></div>
+    <div class="q"><b>Észlel ezek közül valamit?</b><span class="h">Jelölje, ami igaz. Ha egyik sem, hagyja üresen.</span><div class="opts" data-q="jelek"></div></div>
+    <div class="q"><b>Fotók <span class="h">(az eredményhez nem kell, a szemle kéréséhez legalább egy kötelező)</span></b>
+      <div class="photo">
+        <span class="tip">Készítsen egy képet a teljes falról, és egyet közelről a legszélesebb pontról. A közeli képen legyen a repedés mellett egy vonalzó vagy mérőszalag, hogy látszódjon a mérete.</span>
+        <div class="nav">
+          <span class="btn filebtn">Fotó kiválasztása<input type="file" id="pPick" accept="image/*" multiple aria-label="Fotó kiválasztása"></span>
+          <span class="btn ghost filebtn">Fénykép készítése<input type="file" id="pCam" accept="image/*" capture="environment" aria-label="Fénykép készítése"></span>
+        </div>
+        <span class="h" id="pStat" aria-live="polite"></span>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+    </div>
+    <div class="nav"><button class="btn" type="button" id="go2">Eredmény megtekintése</button><span class="err" id="e1" aria-live="polite"></span></div>
+  </section>
+
+<style>
+.lamp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--paper);border-radius:16px;padding:20px;border:1px solid var(--line)}
+.light{display:grid;gap:8px;background:#20262a;padding:10px;border-radius:30px}
+.light i{width:34px;height:34px;border-radius:50%;background:#3a4246;display:block}
+.light.g i:nth-child(3){background:#41c36a;box-shadow:0 0 18px #41c36a}
+.light.y i:nth-child(2){background:#f2b928;box-shadow:0 0 18px #f2b928}
+.light.r i:nth-child(1){background:#ef4b3f;box-shadow:0 0 18px #ef4b3f}
+.lamp h3{font-size:clamp(24px,5vw,30px)}
+.lamp h3.g{color:var(--green)}.lamp h3.y{color:var(--amber)}.lamp h3.r{color:var(--red)}
+.lamp p{margin:6px 0 0}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:8px}
+.box h3{font-size:19px}
+.box ul{margin:0;padding-left:20px}
+.cause{display:grid;gap:2px;padding-block:6px;border-top:1px solid var(--line)}
+.cause:first-of-type{border-top:0}
+.cause span{font-size:15px;color:var(--muted)}
+.disc{font-size:14px;color:var(--muted)}
+</style>
+  <section id="s2" hidden aria-labelledby="h2t">
+    <h2 id="h2t">Az eredmény</h2>
+    <div class="lamp"><div class="light" id="light"><i></i><i></i><i></i></div><div><h3 id="lampT"></h3><p id="lampP"></p></div></div>
+    <div class="box"><h3>Miért ez az eredmény?</h3><ul id="why"></ul></div>
+    <div class="box" id="causeBox"><h3>Lehetséges okok</h3><div id="causes"></div><span class="disc">A valódi okot a helyszíni szemle dönti el.</span></div>
+    <div class="box" id="watchBox"><h3>Így figyelje a repedést</h3>
+      <ul><li>Ceruzával húzzon egy rövid vonalat a repedés két végére, mellé írja a dátumot.</li>
+      <li>Havonta fényképezze le ugyanonnan, mellette egy vonalzóval vagy mérőszalaggal.</li>
+      <li>Ha a repedés túlnő a jelen, szélesedik, vagy ajtó, ablak kezd szorulni, kérjen szemlét.</li></ul></div>
+    <p class="disc">Az eredmény tájékoztató jellegű, a megadott válaszokon alapul, és nem helyettesíti a helyszíni vizsgálatot. Nem szakértői vélemény.</p>
+    <div class="nav"><button class="btn" type="button" id="go3">Helyszíni szemle kérése</button><button class="btn ghost" type="button" data-back="1">Válaszok módosítása</button></div>
+  </section>
+
+<style>
+.svc{display:grid;gap:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:6px}
+.card.main{border:2px solid var(--brand)}
+.card .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.card h3{font-size:20px}
+.price{font-family:var(--f-d);font-weight:800;font-size:22px;color:var(--brand);font-variant-numeric:tabular-nums}
+.card p{margin:0;color:var(--muted);font-size:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.facts div{background:var(--brand-soft);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.facts b{font-size:14px;color:var(--muted);font-weight:600}
+.tag{font-size:13px;background:var(--amber);color:#1a1300;border-radius:6px;padding:2px 8px;justify-self:start;font-weight:700}
+</style>
+  <section id="s3" hidden aria-labelledby="h3t">
+    <h2 id="h3t">Helyszíni statikai szemle</h2>
+    <p style="margin:0">Statikus tervezőként a helyszínen megnézem a repedést és a szerkezetet, és szóban elmondom a valószínű okát és a teendőket. Ha javítás vagy megerősítés kell, annak tervét is el tudom készíteni.</p>
+    <span class="tag" id="tmpTag" hidden>Ideiglenes árak</span>
+    <div class="svc" id="svc"></div>
+    <div class="facts" id="facts"></div>
+    <div class="nav"><button class="btn" type="button" id="go4">Szemlét kérek</button><button class="btn ghost" type="button" data-back="2">Vissza</button></div>
+  </section>
+
+<style>
+form{display:grid;gap:16px}
+label.f{display:grid;gap:6px;font-weight:600}
+label.f small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=tel],input[type=email],select,textarea{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.check input{width:24px;height:24px;flex:none;margin-top:2px}
+details{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+details summary{cursor:pointer;font-weight:600}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.sum{font-size:15px;color:var(--muted)}
+</style>
+  <section id="s4" hidden aria-labelledby="h4t">
+    <h2 id="h4t">Szemle kérése</h2>
+    <p style="margin:0" id="callback"></p>
+    <form id="order" novalidate>
+      <div class="two">
+        <label class="f">Név<input type="text" id="oName" autocomplete="name" required></label>
+        <label class="f">Telefonszám<input type="tel" id="oTel" autocomplete="tel" inputmode="tel" required></label>
+      </div>
+      <div class="two">
+        <label class="f">Település<input type="text" id="oCity" autocomplete="address-level2" required></label>
+        <label class="f">Utca, házszám<input type="text" id="oAddr" autocomplete="street-address" required></label>
+      </div>
+      <div class="two">
+        <label class="f">E-mail <small>(nem kötelező)</small><input type="email" id="oMail" autocomplete="email"></label>
+        <label class="f">Mikor alkalmas a szemle?<select id="oWhen"><option>Mindegy</option><option>Hétköznap délelőtt</option><option>Hétköznap délután</option><option>Szombat</option></select></label>
+      </div>
+      <label class="f">Megjegyzés <small>(nem kötelező)</small><textarea id="oNote" placeholder="Pl. lakásvásárlás előtt állok, vagy a repedés a tavalyi bővítés óta van."></textarea></label>
+      <div class="q"><b>Fotók a repedésről</b>
+        <span class="h">Legalább egy fotó kell: egy a teljes falról és egy közeli a legszélesebb pontról, mellette vonalzóval vagy mérőszalaggal.</span>
+        <div class="nav">
+          <span class="btn filebtn">Fotó kiválasztása<input type="file" id="pPick2" accept="image/*" multiple aria-label="Fotó kiválasztása"></span>
+          <span class="btn ghost filebtn">Fénykép készítése<input type="file" id="pCam2" accept="image/*" capture="environment" aria-label="Fénykép készítése"></span>
+        </div>
+        <p class="sum" id="photoSum" aria-live="polite"></p>
+        <div class="thumbs" id="thumbs2"></div>
+      </div>
+      <div class="hp" aria-hidden="true"><label>Weboldal<input type="text" id="oWeb" tabindex="-1" autocomplete="off"></label></div>
+      <details><summary>Adatkezelési tájékoztató</summary><div id="gdprText"></div></details>
+      <label class="check"><input type="checkbox" id="oGdpr" required><span>Elolvastam az adatkezelési tájékoztatót, és hozzájárulok, hogy a megadott adataimat és fotóimat a szemle egyeztetése és elvégzése céljából kezeljék.</span></label>
+      <div class="nav"><button class="btn" type="submit" id="send">Megrendelés elküldése</button><button class="btn ghost" type="button" data-back="3">Vissza</button></div>
+      <span class="err" id="e4" aria-live="polite"></span>
+    </form>
+  </section>
+
+  <section id="s5" hidden aria-labelledby="h5t">
+    <h2 id="h5t">Köszönöm, megkaptam a kérését</h2>
+    <p style="margin:0" id="doneP"></p>
+    <div class="box" id="demoOut" hidden><h3>Bemutató módban ez menne el</h3><pre id="demoPre" style="white-space:pre-wrap;font-size:13px;margin:0;overflow-x:auto"></pre></div>
+    <div class="nav"><button class="btn ghost" type="button" id="again">Új repedés ellenőrzése</button></div>
+  </section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);margin-top:20px}
+footer .in{padding-block:20px 32px;display:grid;gap:6px;font-size:15px;color:var(--muted)}
+footer b{color:var(--ink)}
+</style>
+<footer><div class="in" id="foot"></div></footer>
+
+<script>
+{
+/* ===== BEÁLLÍTÁSOK – itt módosítsd az árakat, körzetet, elérhetőséget ===== */
+const CONFIG={
+  endpoint:"https://script.google.com/macros/s/AKfycbyoaZUudaG3oHVhM_DH1o1OVIfh7bOj-kiG9kOz981xp0QXGBIM_E8VrmIVqvmczyZq3g/exec",                 // a Google Apps Script webalkalmazás URL-je; üresen bemutató mód
+  ideiglenes:false,            // true: "Ideiglenes árak" címke és bemutató sáv látszik
+  marka:"Repedés-ellenőrző",    // ez látszik az oldal tetején és alján
+  szakma:"statikus tervező",
+  // Az alábbi adatok csak az Impresszumban és az adatkezelési tájékoztatóban jelennek meg (jogszabály írja elő)
+  vallalkozo:"Korsós Zoltán e.v.",
+  szekhely:"",                 // pl. "2100 Gödöllő, Példa utca 1."
+  nyilvszam:"",                // egyéni vállalkozói nyilvántartási szám
+  adoszam:"",
+  telefon:"",                  // pl. "+36 30 123 4567"
+  email:"repedesvizsgalat@gmail.com",
+  korzet:"Gödöllő – Budapest – Hatvan és környéke",
+  kiszallas:"Körzeten belül 10 000 Ft, azon túl egyedi megállapodás szerint",
+  visszahivas:"2 munkanapon belül",
+  szolgaltatasok:[
+    {nev:"Helyszíni szemrevételezés és szóbeli tanácsadás",ar:"45 000 Ft-tól",leiras:"Helyszíni bejárás, a repedések és a szerkezet szemrevételezése, a valószínű ok és a teendők megbeszélése a helyszínen.",fo:true},
+    {nev:"Megerősítési, javítási terv",ar:"Egyedi ajánlat",leiras:"Ha a szemle alapján beavatkozás kell: kiviteli szintű statikai terv a javításhoz vagy megerősítéshez, kivitelezőnek átadható formában."}
+  ]
+};
+
+/* ===== Kérdőív ===== */
+const Q={
+  hol:{multi:1,o:{nyilas:"Ajtó vagy ablak sarkánál",athidalo:"Ajtó vagy ablak fölött",falkozep:"Fal közepén",sarok:"Két fal találkozásánál",mennyezetFal:"A mennyezet és a fal határán",valaszfal:"Válaszfal tetején",eresz:"Kívül, az eresz alatt",mennyezet:"A mennyezeten",padlo:"A padlón",labazat:"A lábazaton",pince:"Pincefalon",bovites:"Bővítés és a régi rész határán"}},
+  irany:{multi:1,o:{fuggoleges:"Függőleges",vizszintes:"Vízszintes",ferde:"Ferde",lepcsos:"Lépcsős, a téglasorok mentén",halos:"Hálós, pókhálószerű"}},
+  szel:{o:{hajszal:"Hajszálvékony (1 mm alatt)",kartya:"1–5 mm",ujj:"5–15 mm, egy ujjhegy belefér",nagy:"15 mm-nél szélesebb",nemtudom:"Nem tudom megítélni"}},
+  no:{o:{igen:"Igen, nő vagy szélesedik",evszakos:"Évszakonként nyílik-záródik",nem:"Nem változik",nemtudom:"Nem tudom"}},
+  mioota:{o:{uj:"Néhány hete",honapok:"Néhány hónapja",evek:"Évek óta",nemtudom:"Nem tudom"}},
+  ev:{o:{e1945:"1945 előtt",e1980:"1945–1980",e2000:"1981–2000",e2015:"2001–2015",ujabb:"2015 után",nemtudom:"Nem tudom"}},
+  anyag:{o:{tegla:"Tégla",valyog:"Vályog",porusbeton:"Pórusbeton (pl. Ytong)",vazkeramia:"Vázkerámia (pl. Porotherm)",beton:"Beton, panel",nemtudom:"Nem tudom"}},
+  jelek:{multi:1,o:{nyilaszaro:"Ajtó vagy ablak szorul",dol:"A fal dől vagy kihasasodik",lehajlas:"A mennyezet belóg",rozsda:"Rozsdafolt, lepattogzott beton",szivargas:"Beázás, csőtörés vagy rossz vízelvezetés a fal mellett",fa:"Nagy fa áll a ház közelében",faKivagas:"Nemrég fát vágtak ki",kozeliMunka:"A közelben ásnak, építkeznek",lejto:"Lejtős a telek",atepites:"Volt átépítés, bővítés, új tető"}}
+};
+const A={hol:[],irany:[],jelek:[]};
+
+/* ===== Szabálytábla (v0.1 alapján) ===== */
+const is=(k,...v)=>s=>{const x=s[k];return Array.isArray(x)?x.some(y=>v.includes(y)):v.includes(x)};
+const fl=k=>s=>!!s[k];
+const RULES=[
+ {kod:"F01",elem:["fal"],ok:"Az épület egyik végének süllyedése",prio:"magas",t:[[is("irany","ferde","lepcsos"),3],[is("hely","nyilassarok"),2],[is("idobeli","novekszik"),2],[fl("nyilaszaro"),1],[fl("szivargas"),1]]},
+ {kod:"F03",elem:["fal"],ok:"Agyagos talaj zsugorodása-duzzadása, akár a közeli fa miatt",prio:"közepes",t:[[is("irany","ferde","lepcsos"),2],[is("idobeli","evszakos"),3],[fl("fa"),2]]},
+ {kod:"F04",elem:["fal"],ok:"Hőmozgás, anyagzsugorodás, hiányzó dilatáció",prio:"alacsony",t:[[is("irany","fuggoleges"),3],[is("hely","falkozep"),2],[is("anyag","porusbeton","meszhomok"),2],[is("idobeli","allando","evszakos"),1]]},
+ {kod:"F05",elem:["fal"],ok:"A falak közötti kötés hiánya",prio:"közepes",t:[[is("irany","fuggoleges"),3],[is("hely","falcsatlakozas"),3],[is("idobeli","allando"),1]]},
+ {kod:"F06",elem:["fal"],ok:"A betonfödém vagy lapostető hőmozgása",prio:"közepes",t:[[is("irany","vizszintes"),3],[is("hely","koszoru"),3],[is("idobeli","evszakos"),1]]},
+ {kod:"F07",elem:["fal","athidalo"],ok:"Az ajtó vagy ablak feletti áthidaló lehajlása, rövid felfekvése",prio:"magas",t:[[is("hely","athidalo"),4],[is("irany","fuggoleges","ferde","lepcsos"),1],[fl("deformacio"),1]]},
+ {kod:"F09",elem:["fal"],ok:"A födém lehajlása ránehezedik a válaszfalra",prio:"közepes",t:[[is("hely","valaszfal_teteje"),4],[is("irany","vizszintes","ferde"),1]]},
+ {kod:"F10",elem:["fal","athidalo","fodem","alap"],ok:"A vakolat zsugorodása, nem szerkezeti repedés",prio:"alacsony",t:[[is("irany","halos"),3],[is("idobeli","allando"),1],[s=>s.tagassag!=null&&s.tagassag<1,2]]},
+ {kod:"F11",elem:["fal","athidalo","fodem","alap"],ok:"A betonacél rozsdásodása",prio:"magas",t:[[fl("rozsda"),4]]},
+ {kod:"F12",elem:["fal"],ok:"A tetőszerkezet kifelé tolja a falat",prio:"magas",t:[[is("irany","vizszintes"),3],[is("hely","eresz_alatt"),3],[fl("kifeleDol"),2],[fl("koszoruHiany"),2],[fl("atepites"),1]]},
+ {kod:"F13",elem:["fal"],ok:"A falak szétválnak, mert hiányzik a koszorú és az összekötés",prio:"magas",t:[[is("irany","fuggoleges"),2],[is("hely","falcsatlakozas"),3],[fl("koszoruHiany"),3],[is("anyag","valyog"),1],[is("idobeli","novekszik"),1]]},
+ {kod:"D01",elem:["fodem"],ok:"A födém túlterhelése, lehajlása",prio:"magas",t:[[is("hely","mezokozep_also"),4],[fl("deformacio"),2]]},
+ {kod:"D06",elem:["fodem"],ok:"Az aljzatbeton zsugorodása",prio:"alacsony",t:[[is("hely","esztrich"),3],[is("irany","halos","ferde"),2]]},
+ {kod:"A01",elem:["alap"],ok:"Az alap helyi süllyedése",prio:"magas",t:[[is("hely","labazat"),2],[is("irany","fuggoleges"),2],[fl("szivargas"),1]]},
+ {kod:"A02",elem:["alap","fal"],ok:"A bővítés másképp süllyed, mint a régi rész",prio:"közepes",t:[[is("hely","bovites"),4],[is("irany","fuggoleges"),1]]},
+ {kod:"A03",elem:["alap"],ok:"Túl sekély alap, fagyemelés",prio:"magas",t:[[is("hely","labazat"),2],[is("irany","lepcsos"),2],[fl("szivargas"),2]]},
+ {kod:"A04",elem:["alap"],ok:"A föld vagy a víz oldalnyomása a pincefalon",prio:"sürgős",t:[[is("hely","pincefal"),3],[is("irany","vizszintes"),3],[fl("kifeleDol"),2]]},
+ {kod:"A05",elem:["fal","athidalo","fodem","alap"],ok:"A lejtős telek talajának mozgása",prio:"sürgős",t:[[fl("lejto"),4],[fl("kifeleDol"),1],[is("idobeli","novekszik"),1]]},
+ {kod:"A06",elem:["fal","athidalo","fodem","alap"],ok:"A közeli ásás, építkezés vagy rezgés hatása",prio:"magas",t:[[fl("kozeliMunka"),4],[is("idobeli","novekszik"),1]]},
+ {kod:"A07",elem:["alap","fal"],ok:"A talaj duzzadása fakivágás után",prio:"magas",t:[[fl("faKivagas"),4],[is("idobeli","novekszik"),1]]},
+ {kod:"A08",elem:["alap","fal"],ok:"A fal mellett elszikkadó csapadékvíz átáztatja a talajt",prio:"magas",t:[[fl("szivargas"),4],[is("irany","ferde","lepcsos"),1],[is("anyag","valyog"),1]]},
+ {kod:"A10",elem:["alap","fal"],ok:"A vályogfal átnedvesedése",prio:"magas",t:[[is("anyag","valyog"),3],[fl("szivargas"),2],[is("hely","labazat"),1]]}
+];
+const HOL={nyilas:[["fal"],["nyilassarok"]],athidalo:[["fal","athidalo"],["athidalo"]],falkozep:[["fal"],["falkozep"]],sarok:[["fal"],["falcsatlakozas"]],mennyezetFal:[["fal"],["koszoru"]],valaszfal:[["fal"],["valaszfal_teteje"]],eresz:[["fal"],["eresz_alatt"]],mennyezet:[["fodem"],["mezokozep_also"]],padlo:[["fodem"],["esztrich"]],labazat:[["alap","fal"],["labazat"]],pince:[["alap"],["pincefal"]],bovites:[["alap","fal"],["bovites"]]};
+const WIDTH={hajszal:0.5,kartya:3,ujj:8,nagy:20};
+const PRIO={"sürgős":3,"magas":2,"közepes":1,"alacsony":0};
+
+function engineState(){
+  const S={elem:[],hely:[],irany:[...A.irany],tagassag:WIDTH[A.szel]??null};
+  for(const h of A.hol){const [e,p]=HOL[h];S.elem.push(...e);S.hely.push(...p);}
+  if(!S.elem.length) S.elem=["fal"];
+  S.idobeli={igen:"novekszik",evszakos:"evszakos",nem:"allando"}[A.no]||null;
+  S.anyag=A.anyag;
+  for(const j of A.jelek) S[j]=true;
+  if(A.jelek.includes("dol")) S.kifeleDol=S.deformacio=true;
+  if(A.jelek.includes("lehajlas")) S.deformacio=true;
+  if(A.ev==="e1945") S.koszoruHiany=true;
+  return S;
+}
+function causes(S){
+  const out=[];
+  for(const r of RULES){
+    if(!r.elem.some(e=>S.elem.includes(e))) continue;
+    let got=0,max=0;for(const [f,w] of r.t){max+=w;if(f(S))got+=w;}
+    const fit=got/max;if(got>0&&fit>=0.4) out.push({...r,fit});
+  }
+  return out.sort((a,b)=>b.fit-a.fit||PRIO[b.prio]-PRIO[a.prio]).slice(0,3);
+}
+function evaluate(){
+  const S=engineState(),cs=causes(S),w=S.tagassag;
+  const cls=w==null?null:w<0.1?0:w<=1?1:w<=5?2:w<=15?3:w<=25?4:5;
+  const red=[],yel=[];
+  if(cls!=null&&cls>=3) red.push("A repedés szélesebb 5 mm-nél, ez már nem csak esztétikai kérdés.");
+  if(A.jelek.includes("dol")) red.push("A fal dőlése vagy kihasasodása szerkezeti mozgásra utal.");
+  if(A.jelek.includes("lehajlas")) red.push("A belógó mennyezet a födém túlterhelésére vagy károsodására utalhat.");
+  if(A.no==="igen"&&cls!=null&&cls>=2) red.push("A repedés nő, és már most is 1 mm-nél szélesebb.");
+  if(A.jelek.includes("lejto")&&A.no==="igen") red.push("Lejtős telken a növekvő repedés talajmozgásra utalhat.");
+  if(cs.some(c=>c.prio==="sürgős"&&c.fit>=0.6)) red.push("A válaszok olyan okra illenek, amelyet mielőbb meg kell vizsgálni.");
+  if(cls===2) yel.push("A repedés 1–5 mm széles: érdemes szakemberrel megnézetni.");
+  if(A.no==="igen"&&!(cls!=null&&cls>=2)) yel.push("A repedés nő vagy szélesedik.");
+  if(A.no==="evszakos") yel.push("A repedés évszakonként mozog, ami talaj- vagy hőmozgásra utal.");
+  if(A.jelek.includes("nyilaszaro")) yel.push("A szoruló ajtó, ablak az épület mozgására utalhat.");
+  if(A.jelek.includes("rozsda")) yel.push("A rozsdafolt a betonacél korróziójára utalhat.");
+  if(cls==null) yel.push("A repedés szélessége nem ismert, ezért óvatosan ítéljük meg.");
+  if(A.irany.includes("ferde")||A.irany.includes("lepcsos")) yel.push("A ferde és lépcsős repedések gyakran süllyedéssel függenek össze.");
+  if(!red.length&&cs.some(c=>c.prio==="magas"&&c.fit>=0.7)) yel.push("A válaszok egy szerkezeti okra illenek leginkább.");
+  const lvl=red.length?"r":yel.length?"y":"g";
+  const why=lvl==="r"?red:lvl==="y"?yel:["Hajszálvékony repedés, nem változik, és nincs más figyelmeztető jel."];
+  return {lvl,why,cs,cls};
+}
+const LAMP={
+  g:["Valószínűleg felületi repedés","A leírás alapján a repedés valószínűleg a vakolatot vagy a burkolatot érinti. Elég figyelni, és festéskor javítani."],
+  y:["Szakember általi megtekintés javasolt","Most valószínűleg nincs közvetlen veszély, de a repedés okát érdemes kideríteni, mielőtt nagyobb kárt okoz."],
+  r:["Sürgős vizsgálat javasolt","A jelek szerkezeti mozgásra utalnak. Kérjen minél előbb helyszíni szemlét, addig ne terhelje a környéket, és figyelje a repedést."]
+};
+
+/* ===== Megjelenítés ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function drawQ(){
+  document.querySelectorAll("[data-q]").forEach(box=>{
+    const k=box.dataset.q,q=Q[k];
+    box.innerHTML=Object.entries(q.o).map(([v,l])=>{
+      const on=q.multi?(A[k]||[]).includes(v):A[k]===v;
+      return `<button type="button" class="opt${k==="szel"||k==="no"?" big":""}" data-k="${k}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`}).join("");
+  });
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".opt");if(!b) return;
+  const k=b.dataset.k,v=b.dataset.v;
+  if(Q[k].multi){const s=new Set(A[k]);s.has(v)?s.delete(v):s.add(v);A[k]=[...s];}
+  else A[k]=A[k]===v?undefined:v;
+  drawQ();save();
+});
+let step=1;
+function show(n){
+  step=n;
+  for(let i=1;i<=5;i++) $("s"+i).hidden=i!==n;
+  [...$("steps").children].forEach((li,i)=>{li.className=i+1===n?"on":i+1<n?"done":""});
+  $("steps").hidden=n===5;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show(+b.dataset.back));
+
+let R=null;
+$("go2").onclick=()=>{
+  if(!A.hol.length||!A.irany.length||!A.szel){$("e1").textContent="Jelölje meg legalább a repedés helyét, irányát és szélességét.";return;}
+  $("e1").textContent="";R=evaluate();
+  $("light").className="light "+R.lvl;
+  $("lampT").className=R.lvl;$("lampT").textContent=LAMP[R.lvl][0];$("lampP").textContent=LAMP[R.lvl][1];
+  $("why").innerHTML=R.why.map(t=>`<li>${esc(t)}</li>`).join("");
+  $("causeBox").hidden=!R.cs.length;
+  $("causes").innerHTML=R.cs.map(c=>`<div class="cause"><b>${esc(c.ok)}</b><span>${c.fit>=0.7?"Jól illik a válaszokhoz":"Részben illik a válaszokhoz"}</span></div>`).join("");
+  $("watchBox").hidden=R.lvl==="r";
+  $("go3").textContent=R.lvl==="g"?"Mégis kérek szemlét":"Helyszíni szemle kérése";
+  show(2);
+};
+$("go3").onclick=()=>show(3);
+$("go4").onclick=()=>show(4);
+
+function drawStatic(){
+  $("who").textContent=CONFIG.marka+" · "+CONFIG.szakma+" · "+CONFIG.korzet;
+  $("demoBar").hidden=!!CONFIG.endpoint;
+  $("tmpTag").hidden=!CONFIG.ideiglenes;
+  $("svc").innerHTML=CONFIG.szolgaltatasok.map(s=>`<div class="card${s.fo?" main":""}"><div class="row"><h3>${esc(s.nev)}</h3><span class="price">${esc(s.ar)}</span></div><p>${esc(s.leiras)}</p></div>`).join("");
+  $("facts").innerHTML=`<div><b>Vállalt körzet</b>${esc(CONFIG.korzet)}</div><div><b>Kiszállási díj</b>${esc(CONFIG.kiszallas)}</div><div><b>Visszahívás</b>${esc(CONFIG.visszahivas)}</div>`;
+  $("callback").textContent=`Adja meg az elérhetőségét, és ${CONFIG.visszahivas} visszahívom egyeztetni az időpontot. A kérdőív válaszait és a fotókat is megkapom, így felkészülten érkezem.`;
+  const contact=[CONFIG.telefon&&("Telefon: "+CONFIG.telefon),CONFIG.email&&("E-mail: "+CONFIG.email)].filter(Boolean).join(" · ");
+  $("foot").innerHTML=`<b>${esc(CONFIG.marka)}</b><span>${esc(CONFIG.szakma)} · ${esc(CONFIG.korzet)}</span>${contact?`<span>${esc(contact)}</span>`:""}<span>Az oldal eredménye tájékoztató jellegű, nem helyettesíti a helyszíni vizsgálatot, és nem szakértői vélemény.</span>
+<details><summary>Impresszum</summary><p>Szolgáltató: ${esc(CONFIG.vallalkozo)}${CONFIG.szekhely?"<br>Székhely: "+esc(CONFIG.szekhely):""}${CONFIG.nyilvszam?"<br>Nyilvántartási szám: "+esc(CONFIG.nyilvszam):""}${CONFIG.adoszam?"<br>Adószám: "+esc(CONFIG.adoszam):""}${CONFIG.email?"<br>E-mail: "+esc(CONFIG.email):""}<br>Tárhely: GitHub Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA</p></details>`;
+  $("gdprText").innerHTML=`<p><b>Adatkezelő:</b> ${esc(CONFIG.vallalkozo)}${CONFIG.szekhely?", "+esc(CONFIG.szekhely):""}${CONFIG.email?", "+esc(CONFIG.email):""}.</p>
+<p><b>Kezelt adatok:</b> név, telefonszám, település és cím, e-mail-cím (ha megadja), a repedésről adott válaszok és a feltöltött fotók.</p>
+<p><b>Cél és jogalap:</b> a helyszíni szemle egyeztetése és elvégzése, az Ön hozzájárulása alapján (GDPR 6. cikk (1) a)), megrendelés esetén a szerződés teljesítése (6. cikk (1) b)).</p>
+<p><b>Megőrzés:</b> ha nem jön létre megrendelés, az adatokat 1 éven belül töröljük; megrendelés esetén a jogszabályban előírt ideig őrizzük.</p>
+<p><b>Adatfeldolgozó:</b> a beküldött adatok a Google (Google Ireland Ltd.) tárhelyén, Google Drive-on és Google Táblázatban tárolódnak.</p>
+<p><b>Jogai:</b> kérheti adatai másolatát, helyesbítését vagy törlését, és visszavonhatja hozzájárulását${CONFIG.email?" a fenti e-mail-címen":""}. Panasszal a Nemzeti Adatvédelmi és Információszabadság Hatósághoz (NAIH, naih.hu) fordulhat.</p>`;
+}
+
+/* ===== Fotók ===== */
+const photos=[],MAXP=6;
+function toJpeg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    res(c.toDataURL("image/jpeg",0.8));};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u;});}
+async function addFiles(list){
+  let bad=0,over=0;$("pStat").textContent="Fotók betöltése…";
+  for(const f of [...list]){if(photos.length>=MAXP){over++;continue}try{photos.push(await toJpeg(f))}catch(e){bad++}}
+  $("pStat").textContent=[bad&&`${bad} fájl nem nyitható meg.`,over&&`Legfeljebb ${MAXP} fotó küldhető.`].filter(Boolean).join(" ");
+  drawThumbs();
+}
+function drawThumbs(){
+  const h=photos.map((p,i)=>`<div class="thumb"><img src="${p}" alt="Fotó ${i+1}"><button type="button" data-del="${i}" aria-label="Fotó törlése">×</button></div>`).join("");
+  $("thumbs").innerHTML=h;$("thumbs2").innerHTML=h;
+  $("photoSum").textContent=photos.length?`${photos.length} fotó csatolva (legfeljebb ${MAXP}).`:"Még nincs fotó csatolva.";
+}
+for(const t of ["thumbs","thumbs2"]) $(t).onclick=e=>{const b=e.target.closest("[data-del]");if(b){photos.splice(+b.dataset.del,1);drawThumbs();}};
+for(const id of ["pPick","pCam","pPick2","pCam2"]) $(id).onchange=async e=>{await addFiles(e.target.files);e.target.value="";$("pStat").textContent&&($("photoSum").textContent+=" "+$("pStat").textContent)};
+
+/* ===== Megrendelés ===== */
+function answersText(){
+  const L=(k)=>{const v=A[k];if(v==null||(Array.isArray(v)&&!v.length)) return "–";return [].concat(v).map(x=>Q[k].o[x]).join(", ")};
+  return {"Hely":L("hol"),"Irány":L("irany"),"Szélesség":L("szel"),"Változás":L("no"),"Mióta":L("mioota"),"Építés éve":L("ev"),"Falazat":L("anyag"),"Egyéb jelek":L("jelek")};
+}
+$("order").onsubmit=async e=>{
+  e.preventDefault();
+  const v=id=>$(id).value.trim();
+  if(!v("oName")||!v("oTel")||!v("oCity")||!v("oAddr")){$("e4").textContent="Kérem, adja meg a nevét, telefonszámát és a címet.";return;}
+  if(!/^[+0-9 ()\/-]{6,}$/.test(v("oTel"))){$("e4").textContent="A telefonszám formátuma nem megfelelő.";return;}
+  if(!photos.length){$("e4").textContent="Kérem, csatoljon legalább egy fotót a repedésről.";return;}
+  if(!$("oGdpr").checked){$("e4").textContent="A küldéshez el kell fogadnia az adatkezelési tájékoztatót.";return;}
+  $("e4").textContent="";
+  const payload={hp:v("oWeb"),gdpr:true,eredmeny:LAMP[R.lvl][0],szint:R.lvl,indoklas:R.why,okok:R.cs.map(c=>c.ok),valaszok:answersText(),
+    kapcsolat:{nev:v("oName"),telefon:v("oTel"),email:v("oMail"),telepules:v("oCity"),cim:v("oAddr"),idopont:v("oWhen"),megjegyzes:v("oNote")},
+    fotok:photos.map(p=>p.split(",")[1])};
+  const done=()=>{$("doneP").textContent=`${CONFIG.visszahivas} visszahívom a megadott számon (${payload.kapcsolat.telefon}), és egyeztetjük a szemle időpontját.`;show(5);clearDraft();};
+  if(!CONFIG.endpoint){
+    const shown={...payload,fotok:`${photos.length} fotó`};delete shown.hp;
+    $("demoOut").hidden=false;$("demoPre").textContent=JSON.stringify(shown,null,2);done();return;
+  }
+  $("send").disabled=true;$("send").textContent="Küldés…";
+  try{
+    const r=await fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
+    const j=await r.json().catch(()=>({ok:r.ok}));
+    if(!j.ok) throw new Error(j.error||"hiba");
+    done();
+  }catch(err){
+    $("e4").textContent="A küldés nem sikerült. Ellenőrizze az internetkapcsolatot, és próbálja újra"+(CONFIG.telefon?`, vagy hívjon: ${CONFIG.telefon}`:"")+".";
+  }finally{$("send").disabled=false;$("send").textContent="Megrendelés elküldése";}
+};
+$("again").onclick=()=>{for(const k of Object.keys(Q)) A[k]=Q[k].multi?[]:undefined;photos.length=0;drawThumbs();drawQ();$("order").reset();$("demoOut").hidden=true;show(1);};
+
+/* ===== Piszkozat mentése ezen az eszközön ===== */
+function save(){try{localStorage.setItem("repedes-valaszok",JSON.stringify(A))}catch(e){}}
+function clearDraft(){try{localStorage.removeItem("repedes-valaszok")}catch(e){}}
+try{const d=JSON.parse(localStorage.getItem("repedes-valaszok")||"null");if(d) for(const k of Object.keys(Q)) if(d[k]!=null) A[k]=d[k];}catch(e){}
+
+drawStatic();drawQ();drawThumbs();show(1);
+}
+</script>
+</body>
+</html>
